@@ -20,6 +20,44 @@ import textwrap
 from cpr_client import CPRClient
 
 
+def resolve_family_id(client: CPRClient, slug: str) -> str:
+    """Resolve a slug to a family import ID.
+
+    Tries two methods in order:
+    1. Families API slug resolver (fast, no auth).
+    2. Backend API document detail (fallback — covers slugs the
+       families API may not have indexed).
+    """
+    # Method 1: families API slug resolver
+    try:
+        resolved = client.resolve_slug(slug)
+        family_id = resolved.get("data", {}).get("family_import_id")
+        if family_id:
+            return family_id
+    except Exception:
+        pass
+
+    # Method 2: backend API document detail
+    try:
+        detail = client.document_detail(slug)
+        import_id = detail.get("import_id")
+        if import_id:
+            return import_id
+    except Exception:
+        pass
+
+    # Both failed — give helpful guidance
+    print(f"Could not resolve slug: {slug}", file=sys.stderr)
+    print(file=sys.stderr)
+    print("To find the correct slug, try one of:", file=sys.stderr)
+    print(f"  python search_demo.py \"keyword\" --filters '{{\"countries\":[\"XXX\"]}}' --limit 5", file=sys.stderr)
+    print(f"  python country_overview.py <country>", file=sys.stderr)
+    print(file=sys.stderr)
+    print("Or pass --family-id directly:", file=sys.stderr)
+    print(f"  python fetch_targets.py --family-id UNFCCC.family.XXXXX.n0000", file=sys.stderr)
+    sys.exit(1)
+
+
 def main():
     parser = argparse.ArgumentParser(
         description="Fetch structured policy targets from CPR public S3 bucket"
@@ -43,15 +81,7 @@ def main():
     slug = None
     if not family_id and args.slug:
         slug = args.slug
-        try:
-            resolved = client.resolve_slug(slug)
-            family_id = resolved.get("data", {}).get("family_import_id")
-            if not family_id:
-                print(f"Slug '{slug}' doesn't resolve to a family (may be a document)", file=sys.stderr)
-                sys.exit(1)
-        except Exception as e:
-            print(f"Error resolving slug: {e}", file=sys.stderr)
-            sys.exit(1)
+        family_id = resolve_family_id(client, slug)
 
     # Fetch targets
     try:
