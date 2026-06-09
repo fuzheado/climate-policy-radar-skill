@@ -18,6 +18,7 @@ Usage:
 
 import argparse
 import json
+import os
 import sys
 import textwrap
 
@@ -87,15 +88,44 @@ def query_hf_dataset(args):
         )
         sys.exit(1)
 
+    # Check for HF_TOKEN early
+    hf_token = os.environ.get("HF_TOKEN")
+    if not hf_token:
+        print(
+            "Note: The CPR dataset on Hugging Face is gated and requires authentication.\n"
+            "\n"
+            "To set up access:\n"
+            "  1. Create a Hugging Face account: https://huggingface.co/join\n"
+            "  2. Generate a read token: https://huggingface.co/settings/tokens\n"
+            "  3. Set it as an environment variable:\n"
+            "       export HF_TOKEN=hf_...\n"
+            "\n"
+            "Alternatively, you can use the CPR API instead:\n"
+            "  python search_demo.py \"your query\" --filters '{{\"countries\":[\"PER\"]}}' --passages\n"
+            "  python country_overview.py peru\n",
+            file=sys.stderr,
+        )
+    
     print("Loading dataset (this may take a moment on first run)...", file=sys.stderr)
     try:
+        load_kwargs = {"split": "train", "streaming": args.limit <= 20}
+        if hf_token:
+            load_kwargs["token"] = hf_token
         ds = load_dataset(
             "ClimatePolicyRadar/all-document-text-data",
-            split="train",
-            streaming=args.limit <= 20,  # Use streaming for small queries
+            **load_kwargs,
         )
     except Exception as e:
-        print(f"Error loading dataset: {e}", file=sys.stderr)
+        err_msg = str(e)
+        if "gated" in err_msg.lower() or "authenticated" in err_msg.lower():
+            print(
+                f"\nAuthentication failed. The dataset requires a Hugging Face token.\n"
+                f"Set HF_TOKEN in your environment or run:\n"
+                f"  huggingface-cli login\n",
+                file=sys.stderr,
+            )
+        else:
+            print(f"Error loading dataset: {e}", file=sys.stderr)
         sys.exit(1)
 
     # Apply filters
