@@ -88,22 +88,40 @@ def query_hf_dataset(args):
         )
         sys.exit(1)
 
-    # Check for HF_TOKEN early
+    # Check for HF_TOKEN early and show setup instructions
     hf_token = os.environ.get("HF_TOKEN")
-    if not hf_token:
+    has_token = bool(hf_token)
+
+    if not has_token:
         print(
-            "Note: The CPR dataset on Hugging Face is gated and requires authentication.\n"
-            "\n"
-            "To set up access:\n"
-            "  1. Create a Hugging Face account: https://huggingface.co/join\n"
-            "  2. Generate a read token: https://huggingface.co/settings/tokens\n"
-            "  3. Set it as an environment variable:\n"
-            "       export HF_TOKEN=hf_...\n"
-            "\n"
-            "Alternatively, you can use the CPR API instead:\n"
-            "  python search_demo.py \"your query\" --filters '{{\"countries\":[\"PER\"]}}' --passages\n"
-            "  python country_overview.py peru\n",
-            file=sys.stderr,
+            "=" * 60,
+            "\nHugging Face authentication required\n",
+            "=" * 60,
+            "\nThe CPR dataset (ClimatePolicyRadar/all-document-text-data) is "
+            "gated — you must be logged in to access it.\n",
+            "\nStep-by-step setup:",
+            "\n  1. Create a free Hugging Face account:",
+            "\n       https://huggingface.co/join",
+            "\n",
+            "\n  2. Visit the dataset page and click \"Agree and access repository\":",
+            "\n       https://huggingface.co/datasets/ClimatePolicyRadar/all-document-text-data",
+            "\n       (You must accept CPR's terms of use even for non-commercial access.)",
+            "\n",
+            "\n  3. Generate a read-only access token:",
+            "\n       https://huggingface.co/settings/tokens",
+            "\n       (Create a token with \"read\" scope — no write access needed.)",
+            "\n",
+            "\n  4. Set it in your environment:",
+            "\n       export HF_TOKEN=hf_your_token_here",
+            "\n",
+            "\n---",
+            "\nAlternative: Use the CPR REST API instead (no account needed):",
+            "\n",
+            "\n  python search_demo.py \"carbon\" --filters '{{\"countries\":[\"PER\"]}}' --passages",
+            "\n  python country_overview.py peru",
+            "\n",
+            "=" * 60,
+            file=sys.stderr, sep="",
         )
     
     print("Loading dataset (this may take a moment on first run)...", file=sys.stderr)
@@ -116,13 +134,38 @@ def query_hf_dataset(args):
             **load_kwargs,
         )
     except Exception as e:
-        err_msg = str(e)
-        if "gated" in err_msg.lower() or "authenticated" in err_msg.lower():
+        err_msg = str(e).lower()
+        print(file=sys.stderr)
+        if has_token and ("gated" in err_msg or "authenticated" in err_msg):
             print(
-                f"\nAuthentication failed. The dataset requires a Hugging Face token.\n"
-                f"Set HF_TOKEN in your environment or run:\n"
-                f"  huggingface-cli login\n",
-                file=sys.stderr,
+                "=" * 60,
+                "\nAuthentication failed (even with HF_TOKEN set)\n",
+                "=" * 60,
+                "\nThis usually means one of the following:",
+                "\n",
+                "\n  1. You haven't accepted the dataset's terms of use yet.",
+                "\n     Visit this page and click \"Agree and access repository\":",
+                "\n       https://huggingface.co/datasets/ClimatePolicyRadar/all-document-text-data",
+                "\n",
+                "\n  2. Your token may not have read scope.",
+                "\n     Go to https://huggingface.co/settings/tokens and ensure",
+                "\n     the token has at least \"read\" access to public datasets.",
+                "\n",
+                "\n  3. Your token is expired or invalid.",
+                "\n     Generate a new one at https://huggingface.co/settings/tokens",
+                "\n",
+                "\n  Alternatively, use `huggingface-cli login` instead of HF_TOKEN:",
+                "\n       huggingface-cli login",
+                "\n       (Then re-run this script without setting HF_TOKEN.)",
+                "\n",
+                "\n---",
+                "\nStill stuck? Use the CPR REST API instead (no account needed):",
+                "\n",
+                "\n  python search_demo.py \"carbon\" --filters '{{\"countries\":[\"PER\"]}}' --passages",
+                "\n  python country_overview.py peru",
+                "\n",
+                "=" * 60,
+                file=sys.stderr, sep="",
             )
         else:
             print(f"Error loading dataset: {e}", file=sys.stderr)
