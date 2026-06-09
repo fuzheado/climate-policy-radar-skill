@@ -27,8 +27,8 @@ python country_overview.py peru
 | `cpr_client.py` | **Reusable client library** (imported by all scripts below) | `from cpr_client import CPRClient; client = CPRClient()` |
 | `search_demo.py` | Simple keyword search with optional country/year filters | `python search_demo.py "just transition" --filters '{"countries":["PER"]}'` |
 | `country_overview.py` | Full policy overview for a country (documents by category) | `python country_overview.py "united-kingdom"` |
-| `document_detail.py` | Fetch document/family metadata and passage text | `python document_detail.py peru-ndc3-0_42b8 --passages --topics` |
-| `fetch_targets.py` | Retrieve structured policy targets from public S3 | `python fetch_targets.py peru-ndc3-0_42b8 --pretty` |
+| `document_detail.py` | Fetch document/family metadata and passage text | `python document_detail.py peru-nationally-determined-contribution-ndc3-0_42b8 --passages --topics` |
+| `fetch_targets.py` | Retrieve structured policy targets from public S3 | `python fetch_targets.py peru-nationally-determined-contribution-ndc3-0_42b8 --pretty` |
 | `full_workflow.py` | End-to-end research pipeline (search → detail → targets → report) | `python full_workflow.py "renewable energy" --country IND --targets --output report.json` |
 | `hf_dataset_query.py` | Query the Hugging Face document text dataset (requires `pip install datasets`) | `python hf_dataset_query.py --country PER --search "carbon" --limit 10` |
 
